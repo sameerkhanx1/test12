@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <title>FOMO RETURN</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: Arial
+    }
+
+    body {
+      margin: 0;
+      background: #fff;
+      color: #333
+    }
+
+    /* AUTH */
+    #auth {
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      flex-direction: column
+    }
+
+    #auth input {
+      width: 260px;
+      padding: 12px;
+      margin: 8px;
+      border: 1px solid #ddd;
+      border-radius: 8px
+    }
+
+    #auth button {
+      width: 260px;
+      padding: 12px;
+      margin-top: 10px;
+      background: #e53935;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer
+    }
+
+    /* DASHBOARD */
+    #dashboard {
+      display: none
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 15px 25px;
+      border-bottom: 1px solid #eee
+    }
+
+    header h1 {
+      color: #e53935;
+      margin: 0
+    }
+
+    header button {
+      background: #e53935;
+      color: #fff;
+      border: none;
+      padding: 10px 16px;
+      border-radius: 8px;
+      cursor: pointer
+    }
+
+    .container {
+      max-width: 1100px;
+      margin: 30px auto;
+      padding: 0 20px
+    }
+
+    .plans {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 20px
+    }
+
+    .plan {
+      border: 1px solid #eee;
+      border-radius: 16px;
+      padding: 20px;
+      text-align: center
+    }
+
+    .plan h3 {
+      color: #e53935
+    }
+
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 20px;
+      margin-top: 40px
+    }
+
+    .card {
+      background: #fff5f5;
+      border: 1px solid #ffd6d6;
+      padding: 20px;
+      border-radius: 16px
+    }
+
+    /* MODAL */
+    .modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, .4);
+      justify-content: center;
+      align-items: center
+    }
+
+    .modal-box {
+      background: #fff;
+      width: 90%;
+      max-width: 400px;
+      border-radius: 20px;
+      padding: 25px
+    }
+
+    .modal-box input {
+      width: 100%;
+      padding: 10px;
+      margin: 10px 0
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- AUTH PAGE -->
+  <div id="auth">
+    <h2>Create Account / Login</h2>
+    <input id="email" type="email" placeholder="Email">
+    <input id="password" type="password" placeholder="Password">
+    <button onclick="signup()">Create Account</button>
+    <button onclick="login()">Login</button>
+  </div>
+
+  <!-- DASHBOARD -->
+  <div id="dashboard">
+    <header>
+      <h1>FOMO RETURN</h1>
+      <div>
+        <b>Balance: <span id="balance">0</span> PKR</b>
+        <button onclick="openWithdraw()">Withdraw</button>
+      </div>
+    </header>
+
+    <div class="container">
+
+      <h2>Investment Plans</h2>
+      <div class="plans">
+        <div class="plan">
+          <h3>Basic</h3>
+          <p>Deposit: 500 PKR</p>
+          <p>Daily Return: 120 PKR</p>
+          <button onclick="deposit(500)">Choose Plan</button>
+        </div>
+
+        <div class="plan">
+          <h3>Standard</h3>
+          <p>Deposit: 1000 PKR</p>
+          <p>Daily Return: 250 PKR</p>
+          <button onclick="deposit(1000)">Choose Plan</button>
+        </div>
+
+        <div class="plan">
+          <h3>Advanced</h3>
+          <p>Deposit: 2000 PKR</p>
+          <p>Daily Return: 640 PKR</p>
+          <button onclick="deposit(2000)">Choose Plan</button>
+        </div>
+      </div>
+
+      <div class="cards">
+        <div class="card">
+          <h3>💡 Motivation</h3>
+          <p>“Don’t work for money. Make money work for you.”</p>
+        </div>
+        <div class="card">
+          <h3>📊 Our Work</h3>
+          <p>We trade using experience and strategy and share profits with our investors.</p>
+        </div>
+        <div class="card">
+          <h3>🧑‍💻 24/7 Support</h3>
+          <p>Our team is available anytime to support you.</p>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- WITHDRAW MODAL -->
+  <div class="modal" id="withdrawModal">
+    <div class="modal-box">
+      <h3>Withdraw</h3>
+      <input id="withdrawAmount" placeholder="Enter amount">
+      <button onclick="withdraw()">Submit</button>
+      <button onclick="closeWithdraw()">Close</button>
+    </div>
+  </div>
+
+  <script>
+    const supabase = Supabase.createClient(
+      "https://vuqjvxgwoxmscxnaoyei.supabase.co",
+      "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ1cWp2eGd3b3htc2N4bmFveWVpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Njg3MTkyNzYsImV4cCI6MjA4NDI5NTI3Nn0.hIcyqsPIeoJFtGUo1JigtJoyiYWMbdwuq-_b2hiJAiQ"
+    );
+
+    let user = null;
+
+    // SIGNUP
+    async function signup() {
+      const emailVal = email.value.trim();
+      const passVal = password.value.trim();
+      if (!emailVal || !passVal) return alert("Fill all fields");
+
+      const { data, error } = await supabase.auth.signUp({
+        email: emailVal,
+        password: passVal
+      });
+
+      if (error) return alert(error.message);
+
+      // Insert username/balance profile
+      await supabase.from("users").insert({ username: emailVal, balance: 0 });
+      alert("Account created! Please login.");
+    }
+
+    // LOGIN
+    async function login() {
+      const emailVal = email.value.trim();
+      const passVal = password.value.trim();
+      if (!emailVal || !passVal) return alert("Fill all fields");
+
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email: emailVal,
+        password: passVal
+      });
+
+      if (error) return alert(error.message);
+
+      // Fetch user profile
+      const { data: profile } = await supabase.from("users")
+        .select("*").eq("username", emailVal).single();
+
+      user = profile;
+      auth.style.display = "none";
+      dashboard.style.display = "block";
+      balance.innerText = user.balance;
+    }
+
+    // DEPOSIT
+    async function deposit(amount) {
+      user.balance = Number(user.balance) + Number(amount);
+      await supabase.from("users").update({ balance: user.balance }).eq("id", user.id);
+      balance.innerText = user.balance;
+    }
+
+    // WITHDRAW
+    function openWithdraw() { withdrawModal.style.display = "flex" }
+    function closeWithdraw() { withdrawModal.style.display = "none" }
+
+    async function withdraw() {
+      const amt = Number(withdrawAmount.value);
+      if (amt < 800) return alert("Minimum withdraw is 800");
+      if (amt > user.balance) return alert("Not enough balance");
+
+      user.balance -= amt;
+      await supabase.from("users").update({ balance: user.balance }).eq("id", user.id);
+      balance.innerText = user.balance;
+      closeWithdraw();
+    }
+  </script>
+
+</body>
+
+</html>
